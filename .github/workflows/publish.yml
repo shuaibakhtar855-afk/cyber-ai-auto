@@ -1,0 +1,39 @@
+name: Cyber AI Reel Publisher
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 09:00, 14:00 and 20:00 India time (UTC+5:30)
+    - cron: '30 3 * * *'
+    - cron: '30 8 * * *'
+    - cron: '30 14 * * *'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+    env:
+      REEL_SLOT: ${{ github.event.schedule == '30 3 * * *' && '0' || github.event.schedule == '30 8 * * *' && '1' || '2' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      META_GRAPH_VERSION: ${{ secrets.META_GRAPH_VERSION }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+      - name: Generate, upload and publish one Reel
+        run: python main.py
